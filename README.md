@@ -55,7 +55,7 @@ Antes de iniciar, verifique se você possui instalados na máquina:
 
 ### 1. Clonar o repositório
 ```bash
-git clone <URL_DO_SEU_REPOSITORIO>
+git clone PetCare---Projeto-Mat-ria-Desenvolvimento-Web
 cd PetCare
 ```
 
@@ -69,14 +69,10 @@ cd PetCare
      ```
 > O script executa `DROP DATABASE IF EXISTS petcare` e recria toda a estrutura e os dados de exemplo do zero.
 
-### 3. Conferir a string de conexão (se necessário)
-No arquivo `Program.cs`, a conexão padrão está configurada para o ambiente padrão do XAMPP (`root` sem senha):
-```csharp
-const string connStr = "Server=localhost;Port=3306;Database=petcare;User=root;Password=;";
-```
+
 Caso o seu MySQL utilize senha ou outra porta, ajuste os valores de `Password=` e `Port=` nessa linha.
 
-### 4. Restaurar dependências e iniciar a aplicação
+### 3. Restaurar dependências e iniciar a aplicação
 No terminal, dentro da pasta `PetCare`, execute:
 ```bash
 dotnet restore
