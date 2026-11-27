@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "bWs4qUG3SzM=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\artur.stange\\Documents\\PetCare\\PetCare\\PetCare.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\artur.stange\\.nuget\\packages\\mysqlconnector\\3.0.0\\mysqlconnector.3.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}

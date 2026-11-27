@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PetCare — Painel da API</title>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Cabeçalho e Autenticação -->
+      <div class="card">
+        <header>
+          <div>
+            <h1>PetCare — Clínica Veterinária</h1>
+            <small>API REST em C# + MySQL</small>
+          </div>
+          <div class="auth-bar" id="boxLogin">
+            <input
+              id="loginEmail"
+              type="email"
+              value="admin@petcare.com"
+              placeholder="E-mail"
+            />
+            <input
+              id="loginSenha"
+              type="password"
+              value="123456"
+              placeholder="Senha"
+            />
+            <button onclick="fazerLogin()">Entrar</button>
+            <span class="badge warn">Visitante (sem token)</span>
+          </div>
+          <div class="auth-bar hidden" id="boxLogado">
+            <span class="badge ok" id="infoToken">Autenticado</span>
+            <button class="danger" onclick="fazerLogout()">
+              Sair (Logout)
+            </button>
+          </div>
+        </header>
+      </div>
+
+      <!-- Navegação -->
+      <div class="tabs">
+        <button id="tabTutores" class="active" onclick="mudarAba('tutores')">
+          Tutores
+        </button>
+        <button id="tabPets" onclick="mudarAba('pets')">Pets</button>
+      </div>
+
+      <!-- Seção Tutores -->
+      <div class="card" id="secTutores">
+        <h2 id="tituloFormTutor">Cadastrar Tutor</h2>
+        <div class="grid-form">
+          <input type="hidden" id="tutorId" />
+          <input id="tutorNome" placeholder="Nome (2 a 100 chars)" />
+          <input id="tutorTel" placeholder="Telefone" />
+          <input id="tutorEmail" placeholder="E-mail" />
+          <button onclick="salvarTutor()">Salvar Tutor</button>
+          <button
+            class="sec hidden"
+            id="btnCancelarTutor"
+            onclick="limparFormTutor()"
+          >
+            Cancelar
+          </button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nome</th>
+              <th>Telefone</th>
+              <th>E-mail</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyTutores"></tbody>
+        </table>
+
+        <div id="boxPetsDoTutor" class="subbox hidden"></div>
+      </div>
+
+      <!-- Seção Pets -->
+      <div class="card hidden" id="secPets">
+        <h2 id="tituloFormPet">Cadastrar Pet</h2>
+        <div class="grid-form">
+          <input type="hidden" id="petId" />
+          <input id="petNome" placeholder="Nome do pet (2 a 60)" />
+          <select id="petEspecie">
+            <option value="cachorro">cachorro</option>
+            <option value="gato">gato</option>
+            <option value="ave">ave</option>
+            <option value="roedor">roedor</option>
+            <option value="outro">outro</option>
+          </select>
+          <input id="petRaca" placeholder="Raça (opcional)" />
+          <input id="petNasc" type="date" />
+          <input
+            id="petPeso"
+            type="number"
+            step="0.01"
+            placeholder="Peso (kg)"
+          />
+          <select id="petTutorId"></select>
+          <button onclick="salvarPet()">Salvar Pet</button>
+          <button
+            class="sec hidden"
+            id="btnCancelarPet"
+            onclick="limparFormPet()"
+          >
+            Cancelar
+          </button>
+        </div>
+
+        <div
+          style="
+            margin-bottom: 10px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+          "
+        >
+          <label>Filtrar por espécie:</label>
+          <select id="filtroEspecie" onchange="carregarPets()">
+            <option value="">Todas</option>
+            <option value="cachorro">cachorro</option>
+            <option value="gato">gato</option>
+            <option value="ave">ave</option>
+            <option value="roedor">roedor</option>
+            <option value="outro">outro</option>
+          </select>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nome</th>
+              <th>Espécie</th>
+              <th>Raça</th>
+              <th>Nasc.</th>
+              <th>Peso</th>
+              <th>Tutor</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPets"></tbody>
+        </table>
+      </div>
+
+      <!-- Inspetor da API em tempo real -->
+      <div class="card">
+        <div class="log-header">
+          <strong>Última requisição à API</strong>
+          <span id="logStatus" class="badge warn">Aguardando...</span>
+        </div>
+        <pre id="logJson">Nenhuma chamada realizada ainda.</pre>
+      </div>
+    </div>
+
+    <script>
+      const API = "/petcare";
+      let token = localStorage.getItem("petcare_token") || "";
+      let tutoresCache = [];
+
+      async function req(metodo, rota, body = null) {
+        const headers = {};
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        if (body !== null) headers["Content-Type"] = "application/json";
+
+        const res = await fetch(API + rota, {
+          method: metodo,
+          headers,
+          body: body !== null ? JSON.stringify(body) : null,
+        });
+
+        const texto = await res.text();
+        let json = null;
+        try {
+          json = texto ? JSON.parse(texto) : null;
+        } catch {
+          json = texto;
+        }
+
+        const badge = document.getElementById("logStatus");
+        badge.textContent = `${metodo} ${API}${rota} → HTTP ${res.status}`;
+        badge.className = "badge " + (res.ok ? "ok" : "err");
+        document.getElementById("logJson").textContent = json
+          ? JSON.stringify(json, null, 2)
+          : "(204 Sem conteúdo)";
+
+        return { ok: res.ok, status: res.status, data: json };
+      }
+
+      function atualizarUIAuth(expira = "") {
+        const logado = Boolean(token);
+        document.getElementById("boxLogin").classList.toggle("hidden", logado);
+        document
+          .getElementById("boxLogado")
+          .classList.toggle("hidden", !logado);
+        if (logado) {
+          document.getElementById("infoToken").textContent = expira
+            ? `Autenticado (expira: ${expira})`
+            : "Autenticado (Token ativo)";
+        }
+      }
+
+      async function fazerLogin() {
+        const email = document.getElementById("loginEmail").value;
+        const senha = document.getElementById("loginSenha").value;
+        const r = await req("POST", "/login", { email, senha });
+        if (r.ok) {
+          token = r.data.token;
+          localStorage.setItem("petcare_token", token);
+          atualizarUIAuth(r.data.expira_em);
+        }
+      }
+
+      async function fazerLogout() {
+        await req("POST", "/logout");
+        token = "";
+        localStorage.removeItem("petcare_token");
+        atualizarUIAuth();
+      }
+
+      function mudarAba(aba) {
+        document
+          .getElementById("secTutores")
+          .classList.toggle("hidden", aba !== "tutores");
+        document
+          .getElementById("secPets")
+          .classList.toggle("hidden", aba !== "pets");
+        document
+          .getElementById("tabTutores")
+          .classList.toggle("active", aba === "tutores");
+        document
+          .getElementById("tabPets")
+          .classList.toggle("active", aba === "pets");
+        if (aba === "tutores") carregarTutores();
+        else {
+          carregarTutores(true);
+          carregarPets();
+        }
+      }
+
+      // --- TUTORES ---
+      async function carregarTutores(silencioso = false) {
+        const r = silencioso
+          ? await fetch(API + "/tutores")
+              .then((x) => x.json())
+              .then((data) => ({ ok: true, data }))
+          : await req("GET", "/tutores");
+        if (!r.ok) return;
+
+        tutoresCache = r.data.tutores;
+        const tbody = document.getElementById("tbodyTutores");
+        tbody.innerHTML = tutoresCache
+          .map(
+            (t) => `
+      <tr>
+        <td>${t.id}</td>
+        <td>${t.nome}</td>
+        <td>${t.telefone}</td>
+        <td>${t.email}</td>
+        <td class="acoes">
+          <button class="sm sec" onclick="verPetsDoTutor(${t.id})">Pets</button>
+          <button class="sm" onclick='editarTutor(${JSON.stringify(t)})'>Editar</button>
+          <button class="sm danger" onclick="excluirTutor(${t.id})">Excluir</button>
+        </td>
+      </tr>
+    `,
+          )
+          .join("");
+
+        const select = document.getElementById("petTutorId");
+        select.innerHTML = tutoresCache
+          .map((t) => `<option value="${t.id}">${t.id} - ${t.nome}</option>`)
+          .join("");
+      }
+
+      async function verPetsDoTutor(id) {
+        const r = await req("GET", `/tutores/${id}/pets`);
+        if (!r.ok) return;
+        const box = document.getElementById("boxPetsDoTutor");
+        box.classList.remove("hidden");
+        const lista = r.data.pets.length
+          ? r.data.pets
+              .map(
+                (p) =>
+                  `<li><strong>${p.nome}</strong> (${p.especie}, ${p.peso_kg} kg)</li>`,
+              )
+              .join("")
+          : "<li>Nenhum pet cadastrado para este tutor.</li>";
+        box.innerHTML = `<strong>Pets de ${r.data.tutor_nome} (${r.data.total}):</strong><ul>${lista}</ul>`;
+      }
+
+      function editarTutor(t) {
+        document.getElementById("tutorId").value = t.id;
+        document.getElementById("tutorNome").value = t.nome;
+        document.getElementById("tutorTel").value = t.telefone;
+        document.getElementById("tutorEmail").value = t.email;
+        document.getElementById("tituloFormTutor").textContent =
+          `Editando Tutor #${t.id}`;
+        document.getElementById("btnCancelarTutor").classList.remove("hidden");
+      }
+
+      function limparFormTutor() {
+        document.getElementById("tutorId").value = "";
+        document.getElementById("tutorNome").value = "";
+        document.getElementById("tutorTel").value = "";
+        document.getElementById("tutorEmail").value = "";
+        document.getElementById("tituloFormTutor").textContent =
+          "Cadastrar Tutor";
+        document.getElementById("btnCancelarTutor").classList.add("hidden");
+      }
+
+      async function salvarTutor() {
+        const id = document.getElementById("tutorId").value;
+        const payload = {
+          nome: document.getElementById("tutorNome").value,
+          telefone: document.getElementById("tutorTel").value,
+          email: document.getElementById("tutorEmail").value,
+        };
+        const r = id
+          ? await req("PUT", `/tutores/${id}`, payload)
+          : await req("POST", "/tutores", payload);
+        if (r.ok) {
+          limparFormTutor();
+          await carregarTutores(true);
+        }
+      }
+
+      async function excluirTutor(id) {
+        const r = await req("DELETE", `/tutores/${id}`);
+        if (r.ok) {
+          document.getElementById("boxPetsDoTutor").classList.add("hidden");
+          await carregarTutores(true);
+        }
+      }
+
+      // --- PETS ---
+      async function carregarPets() {
+        const esp = document.getElementById("filtroEspecie").value;
+        const rota = esp ? `/pets?especie=${encodeURIComponent(esp)}` : "/pets";
+        const r = await req("GET", rota);
+        if (!r.ok) return;
+
+        const tbody = document.getElementById("tbodyPets");
+        tbody.innerHTML = r.data.pets
+          .map(
+            (p) => `
+      <tr>
+        <td>${p.id}</td>
+        <td>${p.nome}</td>
+        <td>${p.especie}</td>
+        <td>${p.raca ?? "-"}</td>
+        <td>${p.data_nascimento}</td>
+        <td>${p.peso_kg} kg</td>
+        <td>${p.tutor_nome}</td>
+        <td class="acoes">
+          <button class="sm sec" onclick="req('GET', '/pets/${p.id}')">JSON</button>
+          <button class="sm" onclick='editarPet(${JSON.stringify(p)})'>Editar</button>
+          <button class="sm danger" onclick="excluirPet(${p.id})">Excluir</button>
+        </td>
+      </tr>
+    `,
+          )
+          .join("");
+      }
+
+      function editarPet(p) {
+        document.getElementById("petId").value = p.id;
+        document.getElementById("petNome").value = p.nome;
+        document.getElementById("petEspecie").value = p.especie;
+        document.getElementById("petRaca").value = p.raca || "";
+        document.getElementById("petNasc").value = p.data_nascimento;
+        document.getElementById("petPeso").value = p.peso_kg;
+        document.getElementById("petTutorId").value = p.tutor_id;
+        document.getElementById("tituloFormPet").textContent =
+          `Editando Pet #${p.id}`;
+        document.getElementById("btnCancelarPet").classList.remove("hidden");
+      }
+
+      function limparFormPet() {
+        document.getElementById("petId").value = "";
+        document.getElementById("petNome").value = "";
+        document.getElementById("petRaca").value = "";
+        document.getElementById("petNasc").value = "";
+        document.getElementById("petPeso").value = "";
+        document.getElementById("tituloFormPet").textContent = "Cadastrar Pet";
+        document.getElementById("btnCancelarPet").classList.add("hidden");
+      }
+
+      async function salvarPet() {
+        const id = document.getElementById("petId").value;
+        const peso = parseFloat(document.getElementById("petPeso").value);
+        const payload = {
+          nome: document.getElementById("petNome").value,
+          especie: document.getElementById("petEspecie").value,
+          raca: document.getElementById("petRaca").value || null,
+          data_nascimento: document.getElementById("petNasc").value,
+          peso_kg: isNaN(peso) ? null : peso,
+          tutor_id: parseInt(document.getElementById("petTutorId").value, 10),
+        };
+        const r = id
+          ? await req("PUT", `/pets/${id}`, payload)
+          : await req("POST", "/pets", payload);
+        if (r.ok) {
+          limparFormPet();
+          await carregarPets();
+        }
+      }
+
+      async function excluirPet(id) {
+        const r = await req("DELETE", `/pets/${id}`);
+        if (r.ok) await carregarPets();
+      }
+
+      atualizarUIAuth();
+      carregarTutores();
+    </script>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      body {
+        margin: 0;
+        background: #f4f6f8;
+        color: #1f2937;
+        padding: 20px;
+      }
+      .container {
+        max-width: 1050px;
+        margin: 0 auto;
+        display: grid;
+        gap: 16px;
+      }
+      .card {
+        background: #fff;
+        border-radius: 10px;
+        padding: 16px 20px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.4rem;
+        color: #0f766e;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 1.1rem;
+      }
+      .auth-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      input,
+      select,
+      button {
+        padding: 8px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 0.9rem;
+      }
+      button {
+        background: #0f766e;
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover {
+        background: #115e59;
+      }
+      button.sec {
+        background: #64748b;
+      }
+      button.danger {
+        background: #dc2626;
+      }
+      button.sm {
+        padding: 4px 8px;
+        font-size: 0.8rem;
+      }
+      .badge {
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+      .ok {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .warn {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .err {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+      }
+      .tabs button {
+        background: #e2e8f0;
+        color: #334155;
+      }
+      .tabs button.active {
+        background: #0f766e;
+        color: #fff;
+      }
+      .grid-form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      th {
+        background: #f8fafc;
+      }
+      .acoes {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .hidden {
+        display: none;
+      }
+      pre {
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 12px;
+        border-radius: 8px;
+        overflow: auto;
+        max-height: 220px;
+        margin: 8px 0 0;
+        font-size: 0.85rem;
+      }
+      .log-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .subbox {
+        margin-top: 12px;
+        padding: 10px;
+        background: #f0fdfa;
+        border: 1px solid #99f6e4;
+        border-radius: 8px;
+      }
+    </style>
+  </body>
+</html>
