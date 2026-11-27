@@ -34,6 +34,8 @@ CREATE TABLE tokens (
     usuario_id INT NOT NULL,
     token CHAR(64) NOT NULL UNIQUE,
     expira_em DATETIME NOT NULL,
+    INDEX idx_tokens_expira_em (expira_em),
+    INDEX idx_tokens_usuario_id (usuario_id),
     CONSTRAINT fk_tokens_usuario
         FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
         ON DELETE CASCADE
