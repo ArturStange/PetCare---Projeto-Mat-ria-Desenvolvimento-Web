@@ -65,3 +65,31 @@ INSERT INTO pets (nome, especie, raca, data_nascimento, peso_kg, tutor_id) VALUE
 -- Usuário de teste (login: admin@petcare.com | senha: 123456)
 INSERT INTO usuarios (nome, email, senha_hash) VALUES
 ('Recepção PetCare', 'admin@petcare.com', SHA2(CONCAT('petcare_2026_', '123456'), 256));
+
+
+/**
+USE petcare;
+
+DELIMITER $$
+
+CREATE PROCEDURE listar_pets(IN p_pet_id INT)
+BEGIN
+    SELECT
+        p.id,
+        p.nome,
+        p.especie,
+        p.raca,
+        p.data_nascimento,
+        p.peso_kg,
+        p.tutor_id,
+        t.nome AS tutor_nome
+    FROM pets p
+    INNER JOIN tutores t ON t.id = p.tutor_id
+    WHERE p_pet_id IS NULL OR p.id = p_pet_id
+    ORDER BY p.id;
+END$$
+
+DELIMITER ;
+
+CALL listar_pets(NULL);
+CALL listar_pets(1);
