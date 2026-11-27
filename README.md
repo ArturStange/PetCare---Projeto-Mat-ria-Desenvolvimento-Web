@@ -10,9 +10,9 @@ O projeto foi estruturado com foco em clareza, simplicidade e segurança: consul
 
 > Preencha com os dados do seu grupo antes da entrega final:
 
-- **[Nome Completo do Integrante 1]** — RA/Matrícula: `000000`
-- **[Nome Completo do Integrante 2]** — RA/Matrícula: `000000`
-- **[Nome Completo do Integrante 3]** — RA/Matrícula: `000000`
+- **Artur Stange Felix** — RA/Matrícula: `22511644`
+- **paulo henrique cardoso rocha** — RA/Matrícula: `22502489`
+- **Erick Correira Coelho** — RA/Matrícula: `22504188`
 
 ---
 
