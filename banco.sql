@@ -19,7 +19,7 @@ CREATE TABLE pets (
     tutor_id INT NOT NULL,
     CONSTRAINT fk_pets_tutor
         FOREIGN KEY (tutor_id) REFERENCES tutores(id)
-        ON DELETE RESTRICT
+        ON DELETE CASCADE
 );
 
 CREATE TABLE usuarios (
